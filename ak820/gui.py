@@ -10,7 +10,7 @@ import pystray
 import webview
 from PIL import Image, ImageDraw
 
-from . import render
+from . import i18n, render
 from .keyboard import KEYS, MODES, ROW_ENDS
 from .lights import EFFECTS, key_to_led
 from .qmk import EFFECT_KEY_COLORS, EFFECTS as QMK_EFFECTS, LEDS as QMK_LEDS, MODIFIER_LEDS
@@ -62,17 +62,17 @@ class Api:
     def init(self):
         return {
             "cfg": self._s.cfg,
-            "effects": [{"id": k, "title": t, "desc": d} for k, (t, d) in EFFECTS.items()],
-            "qmk_effects": [{"id": i, "title": t, "color": c} for i, t, c in QMK_EFFECTS],
+            "effects": [{"id": k, "title": i18n.tr(t), "desc": i18n.tr(d)} for k, (t, d) in EFFECTS.items()],
+            "qmk_effects": [{"id": i, "title": i18n.tr(t), "color": c} for i, t, c in QMK_EFFECTS],
             "key_to_led": key_to_led(),
             "modifier_leds": MODIFIER_LEDS,
             "key_colors_effect": EFFECT_KEY_COLORS,
             "palette": self._s.cfg["key_palette"] or [  # the firmware's own colors until first painted
                 "#aa00ff" if i in MODIFIER_LEDS else "#00dcff" for i in range(len(QMK_LEDS))],
-            "hw_modes": [{"id": i, "name": HW_NAMES[n], "flags": f} for i, (n, f) in MODES.items()],
-            "idle": [{"id": k, "title": t} for k, t in render.IDLE.items()],
+            "hw_modes": [{"id": i, "name": i18n.tr(HW_NAMES[n]), "flags": f} for i, (n, f) in MODES.items()],
+            "idle": [{"id": k, "title": i18n.tr(t)} for k, t in render.IDLE.items()],
             "layout": layout(),
-            "apps": [{"match": m, "title": t, "color": "#%02x%02x%02x" % render.app_style(m)[1],
+            "apps": [{"match": m, "title": i18n.tr(t), "color": "#%02x%02x%02x" % render.app_style(m)[1],
                       "label": render.app_style(m)[0]} for m, t in APPS],
             "autostart": STARTUP.exists(),
         }
@@ -118,14 +118,14 @@ class Api:
         self._s.set_palette(colors)
 
     def choose_image(self):
-        res = self._window.create_file_dialog(webview.OPEN_DIALOG, file_types=("Картинки (*.gif;*.png;*.jpg;*.jpeg;*.webp;*.bmp)",))
+        res = self._window.create_file_dialog(webview.OPEN_DIALOG, file_types=(i18n.tr("Картинки (*.gif;*.png;*.jpg;*.jpeg;*.webp;*.bmp)"),))
         if not res:
             return None
         self._s.update({"idle_style": "custom", "idle_custom": res[0]})
         return res[0]
 
     def upload_gif(self):
-        res = self._window.create_file_dialog(webview.OPEN_DIALOG, file_types=("GIF (*.gif)", "Картинки (*.png;*.jpg;*.jpeg;*.webp)"))
+        res = self._window.create_file_dialog(webview.OPEN_DIALOG, file_types=("GIF (*.gif)", i18n.tr("Картинки (*.png;*.jpg;*.jpeg;*.webp)")))
         if res:
             self._s.background(self._s.upload_gif, res[0])
         return bool(res)
@@ -201,7 +201,7 @@ def run(minimized=False):
             window.destroy()
 
     icon = pystray.Icon("AK820 Studio", tray_image(), "AK820 Studio", pystray.Menu(
-        pystray.MenuItem("Открыть", show, default=True),
-        pystray.MenuItem("Выход", quit_app)))
+        pystray.MenuItem(i18n.tr("Открыть"), show, default=True),
+        pystray.MenuItem(i18n.tr("Выход"), quit_app)))
     icon.run_detached()
     webview.start(gui="edgechromium")
