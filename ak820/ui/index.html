@@ -165,8 +165,8 @@ select, input[type=text] { background: var(--bg); border: 1px solid var(--line);
         <div style="flex:1;min-width:0">
           <div class="hint">Сейчас показано</div>
           <div id="screenTitle" style="font-weight:600;font-size:15px;margin:2px 0 18px;overflow:hidden;text-overflow:ellipsis">—</div>
-          <div class="row"><button class="btn small stockOnly" onclick="api('refresh_screen');toast('Экран обновится через пару секунд')">Обновить экран</button>
-          <button class="btn small" onclick="api('sync_time');toast('Часы синхронизированы')">Синхр. часы</button></div>
+          <div class="row"><button class="btn small stockOnly" onclick="api('refresh_screen');toast(tr('Экран обновится через пару секунд'))">Обновить экран</button>
+          <button class="btn small" onclick="api('sync_time');toast(tr('Часы синхронизированы'))">Синхр. часы</button></div>
         </div>
       </div>
     </div>
@@ -266,7 +266,7 @@ select, input[type=text] { background: var(--bg); border: 1px solid var(--line);
     <div class="setting"><div class="t"><b>Яркость</b></div><div class="range"><input type="range" min="0" max="5" data-cfg="hw_brightness"><output data-out="hw_brightness"></output></div></div>
     <div class="setting"><div class="t"><b>Скорость</b></div><div class="range"><input type="range" min="0" max="5" data-cfg="hw_speed"><output data-out="hw_speed"></output></div></div>
     <div class="setting"><div class="t"><b>Направление</b></div><div class="seg" data-seg="hw_direction" data-num><button data-v="0">→</button><button data-v="1">←</button></div></div>
-    <div class="row" style="margin-top:14px"><button class="btn primary" onclick="api('apply_hardware');toast('Эффект записан в клавиатуру')">Применить к клавиатуре</button></div>
+    <div class="row" style="margin-top:14px"><button class="btn primary" onclick="api('apply_hardware');toast(tr('Эффект записан в клавиатуру'))">Применить к клавиатуре</button></div>
   </div>
   <div class="card stockOnly">
     <h2>Свои цвета клавиш</h2>
@@ -293,7 +293,7 @@ select, input[type=text] { background: var(--bg); border: 1px solid var(--line);
     <h2>Приложения</h2>
     <div id="apps"></div>
     <div class="setting"><div class="t"><b>Другое приложение</b><span>Часть названия, например «viber» или «вконтакте»</span></div>
-      <div class="row"><input type="text" id="newApp" placeholder="название"><button class="btn small" onclick="addApp()">Добавить</button></div></div>
+      <div class="row"><input type="text" id="newApp" placeholder=tr("название")><button class="btn small" onclick="addApp()">Добавить</button></div></div>
     <div class="chips" id="customApps"></div>
   </div>
   <div class="note">Программа видит только то, что попадает в центр уведомлений Windows. Если у приложения там уведомления выключены или включён режим «Не беспокоить», на клавиатуре их не будет.</div>
@@ -302,6 +302,10 @@ select, input[type=text] { background: var(--bg); border: 1px solid var(--line);
 <!-- SETTINGS -->
 <section class="page" id="settings">
   <h1>Настройки</h1><p class="sub">Запуск программы.</p>
+  <div class="card">
+    <div class="setting"><div class="t"><b>Язык / Language</b><span>Интерфейс, экран клавиатуры и журнал. Меню в трее сменится после перезапуска программы</span></div>
+      <div class="seg" id="langSeg"><button data-lang="ru">Русский</button><button data-lang="en">English</button></div></div>
+  </div>
   <div class="card">
     <div class="setting"><div class="t"><b>Запускать вместе с Windows</b><span>Программа стартует свёрнутой в трей</span></div><label class="switch"><input type="checkbox" id="autostart"><i></i></label></div>
     <div class="setting"><div class="t"><b>Синхронизировать часы при подключении</b></div><label class="switch"><input type="checkbox" data-cfg="sync_time_on_start"><i></i></label></div>
@@ -331,6 +335,22 @@ select, input[type=text] { background: var(--bg); border: 1px solid var(--line);
 let D, cfg, painting = false, brush = "#7c5cff", custom = {};
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const api = (m, ...a) => window.pywebview.api[m](...a);
+// Interface language: Russian source strings are the keys (gettext style), like ak820/i18n.py.
+// Static text is swapped in place; dynamic strings go through tr(). Switching language
+// saves the setting and reloads the window so backend-provided tiles rebuild too.
+const STRINGS_EN = {"Главная": "Home", "Экран": "Screen", "Подсветка": "Lighting", "Уведомления": "Notifications", "Настройки": "Settings", "Поиск клавиатуры…": "Searching for keyboard…", "Что сейчас на экране клавиатуры и как она работает.": "What is on the keyboard screen now and how it works.", "Экран клавиатуры": "Keyboard screen", "Экран появится": "The screen will appear", "после первого обновления": "after the first update", "Загрузка на клавиатуру": "Uploading to keyboard", "Сейчас показано": "Now showing", "Обновить экран": "Refresh screen", "Синхр. часы": "Sync clock", "Состояние": "Status", "Клавиатура": "Keyboard", "Сейчас играет": "Now playing", "ничего": "nothing", "Прошивка": "Firmware", "Обновлений экрана за час": "Screen updates per hour", "Проверить уведомление": "Test notification", "Быстрая смена подсветки": "Quick lighting switch", "Журнал": "Log", "Что показывать на экранчике 128×128.": "What to show on the 128×128 screen.", "Экран показывает две строки латиницей, кириллица передаётся транслитом. Когда нечего показывать, на нём часы.": "The screen shows two lines in Latin letters; Cyrillic is transliterated. When there is nothing to show, it shows the clock.", "Своя GIF на экране": "Your GIF on the screen", "GIF записывается в память клавиатуры и играет сама, даже без программы. Включить и выключить: Fn+G. Каждый кадр идёт со скоростью из файла, до 50 кадров в секунду.": "The GIF is written to the keyboard's memory and plays by itself, even without the app. Toggle it with Fn+G. Each frame plays at the file's speed, up to 50 frames per second.", "Кадров не больше": "Max frames", "Длинная GIF прореживается и сохраняет скорость, но становится менее плавной. Подсветка и текст во время загрузки работают": "A long GIF is thinned out and keeps its speed, but becomes less smooth. Lighting and text keep working during upload", "Выбрать и загрузить GIF…": "Choose and upload GIF…", "Когда ничего не играет": "When nothing is playing", "Выбрать картинку или GIF…": "Choose a picture or GIF…", "Кадров в своей GIF": "Frames in your GIF", "Менять цитату каждые": "Change quote every", "Новая мотивационная цитата через этот интервал": "A new motivational quote after this interval", " мин": " min", "Обновлять часы каждые": "Update clock every", "Экран показывает время на момент обновления": "The screen shows the time as of the last update", "Часы на картинке не идут сами: экран обновляется загрузкой, и при каждой загрузке клавиатура на секунду показывает «Loading» и пишет во флеш-память. Обновляйте часы не чаще раза в 5 минут. Точные часы есть во встроенном режиме экрана самой клавиатуры, и программа синхронизирует их при запуске.": "The clock in the picture does not tick by itself: the screen updates by uploading, and on every upload the keyboard shows “Loading” for a second and writes to flash memory. Update the clock no more than once every 5 minutes. The keyboard's own built-in screen mode has an exact clock, and the app syncs it at startup.", "Музыка": "Music", "Показывать играющую музыку": "Show playing music", "Обложка, название и исполнитель": "Cover art, title and artist", "Откуда брать музыку": "Music source", "Браузер и видеоплееры тоже сообщают Windows, что «играет», из-за чего экран менялся при каждом видео": "Browsers and video players also tell Windows something is “playing”, which made the screen change on every video", "Только плееры": "Players only", "Всё, включая браузер": "Everything, incl. browser", "Музыка на паузе": "Music paused", "Через сколько вернуть экран ожидания": "After how long to return to the idle screen", "Не возвращать": "Never return", "5 секунд": "5 seconds", "10 секунд": "10 seconds", "15 секунд": "15 seconds", "30 секунд": "30 seconds", "1 минута": "1 minute", "2 минуты": "2 minutes", "5 минут": "5 minutes", "15 минут": "15 minutes", "Скорость обновления": "Update speed", "Анимированные экраны": "Animated screens", "Музыка и уведомления с анимацией. Каждый кадр добавляет ~1 с к «Loading»": "Music and notifications with animation. Each frame adds ~1 s to “Loading”", "Не обновлять экран в играх": "Don't update screen in games", "Пока открыта полноэкранная игра или видео, экран ждёт: во время загрузки клавиатура не может менять подсветку, и она замирает": "While a fullscreen game or video is open, the screen waits: during upload the keyboard cannot change lighting, so it freezes", "Пауза перед сменой экрана": "Delay before screen change", "Если быстро переключать треки или программы, экран не будет дёргаться": "If you switch tracks or apps quickly, the screen won't flicker", " с": " s", "«Loading» рисует сама клавиатура, пока картинка записывается в её память: у AK820 Pro с этой прошивкой нет способа обновить экран без него. Поэтому программа обновляет экран как можно реже и по умолчанию одним кадром, так что «Loading» мелькает примерно на секунду.": "“Loading” is drawn by the keyboard itself while the picture is written to its memory: on this firmware the AK820 Pro has no way to update the screen without it. So the app updates the screen as rarely as possible and by default with a single frame, so “Loading” flashes for about a second.", "Эффекты программы работают, пока она запущена. Встроенные эффекты сохраняются в самой клавиатуре.": "App effects work while the app is running. Built-in effects are saved in the keyboard itself.", "Эффекты клавиатуры": "Keyboard effects", "Цвет": "Color", "Яркость": "Brightness", "Скорость": "Speed", "Свои цвета клавиш": "Your key colors", "Выберите цвет и нажимайте на клавиши на картинке выше или на группу ниже. Цвета хранятся в клавиатуре и работают без кабеля.": "Pick a color and click keys in the picture above or a group below. Colors are stored in the keyboard and work without a cable.", "Цвет кисти": "Brush color", "Все клавиши": "All keys", "Буквы": "Letters", "Модификаторы": "Modifiers", "Цифры": "Digits", "F-ряд": "F-row", "Стрелки": "Arrows", "Эффект": "Effect", "Настройки эффекта": "Effect settings", "Цвета": "Colors", "Основной и второй цвет": "Main and second color", "Стиль эквалайзера": "Equalizer style", "Звук берётся с устройства вывода по умолчанию": "Sound comes from the default output device", "Радуга": "Rainbow", "Огонь": "Fire", "Как брать цвета с экрана": "How to take colors from the screen", "По зонам: каждая клавиша повторяет свою часть монитора. Один цвет: вся клавиатура — главный цвет картинки": "By zones: each key mirrors its part of the monitor. One color: the whole keyboard takes the picture's main color", "По зонам": "By zones", "Один цвет": "One color", "Сила цветов": "Color strength", "Усредняя участок экрана, программа получает тусклый цвет. Чем выше значение, тем ярче и насыщеннее клавиши, как у встроенных эффектов": "Averaging a screen area gives a dull color. Higher values make keys brighter and more saturated, like the built-in effects", "Запасной эффект для игр": "Fallback effect for games", "Игра в эксклюзивном полноэкранном режиме скрывает картинку от программы. Чтобы работали цвета игры, выберите в её настройках режим «Без рамки» (Borderless)": "A game in exclusive fullscreen hides its picture from the app. For game colors to work, choose Borderless mode in the game's settings", "Волна": "Wave", "Сияние": "Aurora", "Эквалайзер": "Equalizer", "Нажатия": "Keypresses", "Эффект клавиатуры": "Keyboard effect", "Не светить на тёмных цветах": "Don't light dark colors", "Клавиши под тёмными участками экрана гаснут": "Keys under dark parts of the screen turn off", "Порог темноты": "Darkness threshold", "Всё, что темнее этого значения, не подсвечивается": "Anything darker than this value is not lit", "Встроенный эффект клавиатуры": "Built-in keyboard effect", "Или радуга": "Or rainbow", "Направление": "Direction", "Применить к клавиатуре": "Apply to keyboard", "Выберите цвет и нажимайте на клавиши на картинке выше. Раскладка сохраняется в клавиатуру и работает даже без программы.": "Pick a color and click keys in the picture above. The layout is saved to the keyboard and works even without the app.", "Начать раскраску": "Start painting", "Залить всё": "Fill all", "Очистить": "Clear", "Сохранить в клавиатуру": "Save to keyboard", "Сообщения из почты, Teams, Discord и мессенджеров на экране и подсветке.": "Messages from mail, Teams, Discord and messengers on the screen and lighting.", "Показывать на экране": "Show on screen", "Карточка с отправителем и текстом": "A card with sender and text", "Мигать подсветкой": "Flash the lighting", "Клавиши вспыхивают цветом приложения": "Keys flash in the app's color", "Держать на экране": "Keep on screen", "От всех приложений": "From all apps", "Иначе только от отмеченных ниже": "Otherwise only from those checked below", "Приложения": "Apps", "Другое приложение": "Another app", "Часть названия, например «viber» или «вконтакте»": "Part of the name, e.g. “viber” or “telegram”", "название": "name", "Добавить": "Add", "Программа видит только то, что попадает в центр уведомлений Windows. Если у приложения там уведомления выключены или включён режим «Не беспокоить», на клавиатуре их не будет.": "The app only sees what reaches the Windows notification center. If an app's notifications are off there, or Do Not Disturb is on, they won't appear on the keyboard.", "Запуск программы.": "App startup.", "Запускать вместе с Windows": "Start with Windows", "Программа стартует свёрнутой в трей": "The app starts minimized to the tray", "Синхронизировать часы при подключении": "Sync clock on connect", "Не больше обновлений экрана в час": "Max screen updates per hour", "Бережёт флеш-память клавиатуры": "Protects the keyboard's flash memory", "Нагрузка на клавиатуру": "Keyboard load", "Режим работы": "Mode", "Щадящий режим реже пишет в память клавиатуры и меньше нагружает её по USB": "Gentle mode writes to the keyboard's memory less often and loads it less over USB", "Обычный": "Normal", "Щадящий": "Gentle", "не больше 15 обновлений экрана в час, пауза перед сменой экрана от 8 секунд;": "no more than 15 screen updates per hour, screen-change delay of at least 8 seconds;", "часы на экране обновляются не чаще раза в 10 минут, экраны без анимации;": "the on-screen clock updates no more than once every 10 minutes, no animated screens;", "серия сообщений из одного приложения не перезаписывает экран ради счётчика «+N»;": "a burst of messages from one app doesn't rewrite the screen just for the “+N” counter;", "подсветка: 10 кадров в секунду вместо 20, одинаковые кадры не отправляются повторно.": "lighting: 10 frames per second instead of 20, identical frames are not resent.", "Память и процессор самой клавиатуры нельзя расширить за счёт компьютера: это закрытая прошивка, она хранит картинку только у себя. В обоих режимах программа не загружает картинку, которая уже есть на клавиатуре, например после перезапуска.": "The keyboard's own memory and processor cannot be expanded using the computer: it is closed firmware and stores the picture only on itself. In both modes the app does not upload a picture that is already on the keyboard, e.g. after a restart.", "О программе": "About", "AK820 Studio. Музыка, уведомления, цвета экрана и загрузка GIF работают по USB-кабелю. Без кабеля клавиатура сама включает эффект, сохранённый в ней. Закрытие окна сворачивает программу в трей; полностью выйти можно через значок у часов → «Выход».": "AK820 Studio. Music, notifications, screen colors and GIF upload work over the USB cable. Without the cable, the keyboard itself enables the effect saved in it. Closing the window minimizes the app to the tray; to exit fully, use the tray icon near the clock → “Exit”.", "Протокол клавиатуры: проект hcristosm/ak820-linux (MIT).": "Keyboard protocol: hcristosm/ak820-linux project (MIT).", "Автозапуск включён": "Autostart on", "Автозапуск выключен": "Autostart off", "Мотивация, приветствие и дата": "Motivation, greeting and date", "Крупное время, дата и цитата": "Big time, date and quote", "Зелёный цифровой дождь": "Green digital rain", "Переливающиеся цвета": "Shimmering colors", "Полёт сквозь звёзды": "Flight through the stars", "Ваша GIF или фото": "Your GIF or photo", "Картинка будет загружена на экран": "The picture will be uploaded to the screen", "Включён встроенный эффект клавиатуры": "Built-in keyboard effect enabled", "Цвета экрана": "Screen colors", "Готово": "Done", "Цвета клавиш записаны в клавиатуру": "Key colors written to the keyboard", "Проверить": "Test", "Тестовое уведомление отправлено на клавиатуру": "Test notification sent to the keyboard", "Цвет клавиши и цвет волны": "Key color and wave color", "Цвет свечения": "Glow color", "Два цвета для переливов": "Two colors for the shimmer", "Скорость реакции": "Reaction speed", "Наша прошивка: эффекты клавиатуры и цвета экрана по зонам, каждая клавиша повторяет свою часть монитора. В игре нужен режим «Без рамки» (Borderless).": "Our firmware: keyboard effects and screen colors by zones, each key mirrors its part of the monitor. Games need Borderless mode.", "На этой прошивке «Цвета экрана» работают одним цветом на всю клавиатуру.": "On this firmware, “Screen colors” work as one color for the whole keyboard.", "Каждая клавиша повторяет свою часть экрана": "Each key mirrors its part of the screen", "Один цвет на всю клавиатуру": "One color for the whole keyboard", "QMK (открытая)": "QMK (open)", "Заводская": "Factory", "AK820 Pro подключена": "AK820 Pro connected", "Подключите USB-кабель": "Connect the USB cable", "Подключена по USB": "Connected via USB", "Не найдена": "Not found", " (не показывается)": " (not shown)", " (игра скрывает экран, запасной эффект)": " (game hides the screen, fallback effect)", "Экран обновится через пару секунд": "The screen will update in a few seconds", "Часы синхронизированы": "Clock synced", "Эффект записан в клавиатуру": "Effect written to the keyboard", "из": "of", " (ждёт окончания игры)": " (waiting for the game to end)", "Длинная GIF прореживается и сохраняет скорость. Загрузка: около {n} с, всё это время подсветка стоит": "A long GIF is thinned out and keeps its speed. Upload: about {n} s, lighting is paused meanwhile", "Язык / Language": "Language / Язык", "Интерфейс, экран клавиатуры и журнал. Меню в трее сменится после перезапуска программы": "Interface, keyboard screen and log. The tray menu changes after restarting the app", "Вся тяжёлая работа и так идёт на компьютере: картинки рисуются, сжимаются и проверяются в его памяти, а клавиатура получает только готовый результат. Щадящий режим дополнительно:": "All the heavy work already happens on the computer: pictures are drawn, compressed and checked in its memory, and the keyboard only receives the finished result. Gentle mode additionally:"};
+let LANG = "ru";
+const tr = t => LANG === "en" ? (STRINGS_EN[t] || t) : t;
+function applyLanguage(lang) {
+  LANG = lang;
+  document.documentElement.lang = lang;
+  if (lang !== "en") return;
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
+  nodes.forEach(n => { const k = n.nodeValue.trim().replace(/\s+/g, " "); if (STRINGS_EN[k]) n.nodeValue = STRINGS_EN[k]; });
+  $$("[placeholder]").forEach(e => { if (STRINGS_EN[e.placeholder]) e.placeholder = STRINGS_EN[e.placeholder]; });
+}
+
 const keyEls = {};
 
 function toast(t) { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 2400); }
@@ -338,9 +358,12 @@ async function set(k, v) { cfg[k] = v; cfg = await api("update", {[k]: v}); sync
 
 window.addEventListener("pywebviewready", async () => {
   D = await api("init"); cfg = D.cfg; custom = {...cfg.custom_keys};
+  applyLanguage(cfg.language || "ru");
+  $$("#langSeg button").forEach(b => { b.classList.toggle("on", b.dataset.lang === (cfg.language || "ru"));
+    b.onclick = async () => { if (b.dataset.lang !== cfg.language) { await api("update", {language: b.dataset.lang}); location.reload(); } }; });
   buildNav(); buildIdle(); buildFx(); buildQmk(); buildHw(); buildKbd(); buildPalette(); buildApps(); bindInputs();
   $("#autostart").checked = D.autostart;
-  $("#autostart").onchange = async e => { e.target.checked = await api("set_autostart", e.target.checked); toast(e.target.checked ? "Автозапуск включён" : "Автозапуск выключен"); };
+  $("#autostart").onchange = async e => { e.target.checked = await api("set_autostart", e.target.checked); toast(e.target.checked ? tr("Автозапуск включён") : tr("Автозапуск выключен")); };
   sync(); poll(); pollKeys(); requestAnimationFrame(animate);
 });
 
@@ -358,13 +381,13 @@ const IDLE_BG = {quote: "linear-gradient(135deg,#3a1a6a,#0b3c78)", quote_clock: 
   stars: "radial-gradient(circle at 30% 40%,#fff 1px,transparent 2px),radial-gradient(circle at 70% 60%,#fff 1px,transparent 2px),#05051a",
   custom: "repeating-conic-gradient(#2a2e40 0 25%,#1c1f2d 0 50%) 0/16px 16px"};
 function buildIdle() {
-  $("#idleTiles").innerHTML = D.idle.map(i => `<div class="tile" data-idle="${i.id}"><div class="swatch" style="background:${IDLE_BG[i.id]}"></div><b>${i.title}</b><span>${IDLE_DESC[i.id]}</span></div>`).join("");
+  $("#idleTiles").innerHTML = D.idle.map(i => `<div class="tile" data-idle="${i.id}"><div class="swatch" style="background:${IDLE_BG[i.id]}"></div><b>${i.title}</b><span>${tr(IDLE_DESC[i.id])}</span></div>`).join("");
   $$("[data-idle]").forEach(t => t.onclick = async () => {
     if (t.dataset.idle === "custom" && !cfg.idle_custom) return chooseImage();
     set("idle_style", t.dataset.idle);
   });
 }
-async function chooseImage() { const p = await api("choose_image"); if (p) { cfg = await api("update", {}); sync(); toast("Картинка будет загружена на экран"); } }
+async function chooseImage() { const p = await api("choose_image"); if (p) { cfg = await api("update", {}); sync(); toast(tr("Картинка будет загружена на экран")); } }
 
 const FX_BG = {visualizer: "linear-gradient(0deg,#0f0 0 30%,#ff0 30% 60%,#f00 60%)", wave: "linear-gradient(90deg,red,orange,yellow,lime,cyan,blue,magenta)",
   aurora: "linear-gradient(120deg,#7c5cff,#00e0ff,#7c5cff)", breathing: "radial-gradient(circle,#7c5cff,#120a2a)",
@@ -374,10 +397,10 @@ const FX_BG = {visualizer: "linear-gradient(0deg,#0f0 0 30%,#ff0 30% 60%,#f00 60
 function buildFx() {
   const html = D.effects.map(f => `<div class="tile" data-fx="${f.id}"><div class="swatch" style="background:${FX_BG[f.id]}"></div><b>${f.title}</b><span>${f.desc}</span></div>`).join("");
   $("#fxTiles").innerHTML = html; $("#quickFx").innerHTML = html;
-  $$("[data-fx]").forEach(t => t.onclick = () => t.dataset.fx === "hardware" ? (api("apply_hardware"), toast("Включён встроенный эффект клавиатуры"), cfg.light_mode = "hardware", sync()) : set("light_mode", t.dataset.fx));
+  $$("[data-fx]").forEach(t => t.onclick = () => t.dataset.fx === "hardware" ? (api("apply_hardware"), toast(tr("Включён встроенный эффект клавиатуры")), cfg.light_mode = "hardware", sync()) : set("light_mode", t.dataset.fx));
 }
 function buildQmk() {
-  $("#qmkFx").innerHTML = D.qmk_effects.map(e => `<div class="tile" data-qfx="${e.id}"><b>${e.title}</b></div>`).join("") + `<div class="tile" data-qscreen="1"><b>Цвета экрана</b><span id="qmkScreenHint"></span></div>` + D.effects.filter(e => e.id === "visualizer").map(e => `<div class="tile hostOnly" data-qsoft="${e.id}"><b>${e.title}</b><span>${e.desc}</span></div>`).join("");
+  $("#qmkFx").innerHTML = D.qmk_effects.map(e => `<div class="tile" data-qfx="${e.id}"><b>${e.title}</b></div>`).join("") + `<div class="tile" data-qscreen="1"><b>${tr("Цвета экрана")}</b><span id="qmkScreenHint"></span></div>` + D.effects.filter(e => e.id === "visualizer").map(e => `<div class="tile hostOnly" data-qsoft="${e.id}"><b>${e.title}</b><span>${e.desc}</span></div>`).join("");
   $$("[data-qsoft]").forEach(t => t.onclick = () => set("light_mode", t.dataset.qsoft));
   $$("[data-qfx]").forEach(t => t.onclick = async () => { cfg.qmk_effect = +t.dataset.qfx; cfg.light_mode = "hardware"; sync(); api("apply_hardware"); cfg = await api("update", {qmk_effect: cfg.qmk_effect, light_mode: "hardware"}); sync(); });
   $("[data-qscreen]").onclick = () => set("light_mode", "screen");
@@ -402,12 +425,12 @@ function buildPalette() {
   $$(".p").forEach(p => p.onclick = () => { brush = p.dataset.c; $$(".p").forEach(x => x.classList.toggle("on", x === p)); paintMode(true); });
   $("#brushPick").oninput = e => { brush = e.target.value; $$(".p").forEach(x => x.classList.remove("on")); paintMode(true); };
 }
-function paintMode(on) { painting = on; $("#paintBtn").textContent = on ? "Готово" : "Начать раскраску"; $("#paintBtn").classList.toggle("primary", on); }
+function paintMode(on) { painting = on; $("#paintBtn").textContent = on ? tr("Готово") : tr("Начать раскраску"); $("#paintBtn").classList.toggle("primary", on); }
 function fillAll() { Object.keys(keyEls).forEach(k => custom[k] = brush); paintMode(true); }
 function clearKeys() { custom = {}; paintMode(true); }
-function saveKeys() { api("apply_keys", custom); cfg.light_mode = "hardware"; paintMode(false); sync(); toast("Цвета клавиш записаны в клавиатуру"); }
+function saveKeys() { api("apply_keys", custom); cfg.light_mode = "hardware"; paintMode(false); sync(); toast(tr("Цвета клавиш записаны в клавиатуру")); }
 
-// "Свои цвета клавиш": the palette lives on the keyboard, and the picture shows its real keys
+// tr("Свои цвета клавиш"): the palette lives on the keyboard, and the picture shows its real keys
 const paintingLeds = () => qmkFw && cfg.light_mode === "hardware" && cfg.qmk_effect === D.key_colors_effect;
 let paintSend;
 function paintLeds(leds) {
@@ -424,7 +447,7 @@ function paintGroup(g) {
 
 function buildApps() {
   $("#apps").innerHTML = D.apps.map(a => `<div class="app"><div class="badge" style="background:${a.color}">${a.label}</div><div class="name">${a.title}</div>
-    <button class="btn small" onclick="testNotice('${a.title}')">Проверить</button><label class="switch"><input type="checkbox" data-app="${a.match}"><i></i></label></div>`).join("");
+    <button class="btn small" onclick="testNotice('${a.title}')">${tr("Проверить")}</button><label class="switch"><input type="checkbox" data-app="${a.match}"><i></i></label></div>`).join("");
   $$("[data-app]").forEach(c => c.onchange = () => {
     const list = cfg.notify_apps.filter(x => x !== c.dataset.app); if (c.checked) list.push(c.dataset.app); set("notify_apps", list);
   });
@@ -432,7 +455,7 @@ function buildApps() {
 }
 function addApp() { const v = $("#newApp").value.trim().toLowerCase(); if (!v) return; $("#newApp").value = "";
   if (!cfg.notify_apps.includes(v)) set("notify_apps", [...cfg.notify_apps, v]); }
-function testNotice(app) { api("test_notice", app); toast("Тестовое уведомление отправлено на клавиатуру"); }
+function testNotice(app) { api("test_notice", app); toast(tr("Тестовое уведомление отправлено на клавиатуру")); }
 
 function bindInputs() {
   $$("[data-cfg]").forEach(el => {
@@ -445,7 +468,7 @@ function bindInputs() {
   });
   $$("[data-seg]").forEach(s => s.querySelectorAll("button").forEach(b => b.onclick = () => set(s.dataset.seg, "num" in s.dataset ? +b.dataset.v : b.dataset.v)));
 }
-function showOut(k) { const o = $(`[data-out="${k}"]`); if (o) o.textContent = cfg[k] + (o.dataset.unit || ""); }
+function showOut(k) { const o = $(`[data-out="${k}"]`); if (o) o.textContent = cfg[k] + tr(o.dataset.unit || ""); }
 
 function sync() {
   $$("[data-cfg]").forEach(el => { const k = el.dataset.cfg; if (el.type === "checkbox") el.checked = !!cfg[k]; else el.value = cfg[k]; showOut(k); });
@@ -465,16 +488,16 @@ function sync() {
   $("#vizRow").style.display = m === "visualizer" ? "" : "none";
   $("#colorsRow").style.display = ["aurora", "breathing", "reactive"].includes(m) ? "" : "none";
   $("#color2").style.display = m === "breathing" ? "none" : "";
-  $("#colorsHint").textContent = m === "reactive" ? "Цвет клавиши и цвет волны" : m === "breathing" ? "Цвет свечения" : "Два цвета для переливов";
+  $("#colorsHint").textContent = m === "reactive" ? tr("Цвет клавиши и цвет волны") : m === "breathing" ? tr("Цвет свечения") : tr("Два цвета для переливов");
   $("#speedRow").style.display = ["wave", "aurora", "breathing", "screen"].includes(m) ? "" : "none";
-  $("#speedTitle").textContent = m === "screen" ? "Скорость реакции" : "Скорость";
+  $("#speedTitle").textContent = m === "screen" ? tr("Скорость реакции") : tr("Скорость");
   $("#screenRow").style.display = m === "screen" ? "" : "none";
   $("#darkRow").style.display = m === "screen" ? "" : "none";
   $("#fallbackRow").style.display = m === "screen" ? "" : "none";
   $("#boostRow").style.display = m === "screen" ? "" : "none";
   $("#darkLevelRow").style.display = m === "screen" && cfg.screen_dark_off ? "" : "none";
   $("#gifRow").style.display = cfg.idle_style === "custom" ? "" : "none";
-  $("#gifHint").textContent = `Длинная GIF прореживается и сохраняет скорость. Загрузка: около ${Math.round(cfg.gif_max_frames * 1.1)} с, всё это время подсветка стоит`;
+  $("#gifHint").textContent = tr("Длинная GIF прореживается и сохраняет скорость. Загрузка: около {n} с, всё это время подсветка стоит").replace("{n}", Math.round(cfg.gif_max_frames * 1.1));
   const all = cfg.notify_apps.length === 0; $("#allApps").checked = all; $("#appsCard").style.opacity = all ? .45 : 1;
   $$("[data-app]").forEach(c => c.checked = all || cfg.notify_apps.includes(c.dataset.app));
   const known = D.apps.map(a => a.match);
@@ -494,25 +517,25 @@ async function poll() {
     screenPreview = s.light_preview;
     const isQmk = s.firmware === "qmk";
     if (qmkFw !== isQmk) { qmkFw = isQmk; sync(); }
-    $("#qmkLightNote").textContent = s.zones ? "Наша прошивка: эффекты клавиатуры и цвета экрана по зонам, каждая клавиша повторяет свою часть монитора. В игре нужен режим «Без рамки» (Borderless)." : "На этой прошивке «Цвета экрана» работают одним цветом на всю клавиатуру.";
+    $("#qmkLightNote").textContent = s.zones ? tr("Наша прошивка: эффекты клавиатуры и цвета экрана по зонам, каждая клавиша повторяет свою часть монитора. В игре нужен режим «Без рамки» (Borderless).") : tr("На этой прошивке «Цвета экрана» работают одним цветом на всю клавиатуру.");
     $$(".hostOnly").forEach(e => e.style.display = s.zones ? "" : "none");
-    $("#qmkScreenHint").textContent = s.zones ? "Каждая клавиша повторяет свою часть экрана" : "Один цвет на всю клавиатуру";
+    $("#qmkScreenHint").textContent = s.zones ? tr("Каждая клавиша повторяет свою часть экрана") : tr("Один цвет на всю клавиатуру");
     const gp = s.gif_progress;
     $("#gifBox").hidden = !gp && !s.gif_message;
     $("#gifBtn").disabled = !!gp;
-    $("#gifFill").style.width = gp ? Math.round(100 * gp[0] / gp[1]) + "%" : (/^Готово/.test(s.gif_message) ? "100%" : "0%");
+    $("#gifFill").style.width = gp ? Math.round(100 * gp[0] / gp[1]) + "%" : (/^(Готово|Done)/.test(s.gif_message) ? "100%" : "0%");
     $("#gifText").textContent = (gp ? Math.round(100 * gp[0] / gp[1]) + "%. " : "") + s.gif_message;
     $$(".qmkOnly").forEach(e => e.style.display = isQmk ? "" : "none");
     $$(".stockOnly").forEach(e => e.style.display = isQmk ? "none" : "");
-    $("#stFw").textContent = isQmk ? "QMK (открытая)" : s.firmware === "stock" ? "Заводская" : "—";
+    $("#stFw").textContent = isQmk ? tr("QMK (открытая)") : s.firmware === "stock" ? tr("Заводская") : "—";
     $("#dot").classList.toggle("ok", s.connected);
-    $("#connText").textContent = s.connected ? "AK820 Pro подключена" : "Подключите USB-кабель";
-    $("#stConn").textContent = s.connected ? "Подключена по USB" : "Не найдена";
-    $("#stTrack").textContent = s.track ? `${s.track.title}${s.track.artist ? " — " + s.track.artist : ""}${s.track.counted ? "" : " (не показывается)"}` : "ничего";
-    $("#stUploads").textContent = `${s.uploads_hour} из ${s.uploads_limit}`;
+    $("#connText").textContent = s.connected ? tr("AK820 Pro подключена") : tr("Подключите USB-кабель");
+    $("#stConn").textContent = s.connected ? tr("Подключена по USB") : tr("Не найдена");
+    $("#stTrack").textContent = s.track ? `${s.track.title}${s.track.artist ? " — " + s.track.artist : ""}${s.track.counted ? "" : tr(" (не показывается)")}` : tr("ничего");
+    $("#stUploads").textContent = `${s.uploads_hour} ${tr("из")} ${s.uploads_limit}`;
     const own = isQmk && cfg.light_mode === "hardware" ? (D.qmk_effects.find(e => e.id === cfg.qmk_effect) || {}).title : null;
-    $("#stLight").textContent = (own || (D.effects.find(f => f.id === cfg.light_mode) || {}).title) + (s.exclusive ? " (игра скрывает экран, запасной эффект)" : "");
-    $("#screenTitle").textContent = s.held ? `${s.screen || "—"} (ждёт окончания игры)` : s.screen || "—";
+    $("#stLight").textContent = (own || (D.effects.find(f => f.id === cfg.light_mode) || {}).title) + (s.exclusive ? tr(" (игра скрывает экран, запасной эффект)") : "");
+    $("#screenTitle").textContent = s.held ? `${s.screen || "—"}${tr(" (ждёт окончания игры)")}` : s.screen || "—";
     if (s.preview && s.preview !== lastPreview) { lastPreview = s.preview; $("#preview").src = s.preview; $("#preview").hidden = false; $("#noPreview").hidden = true; }
     $("#loading").classList.toggle("on", !!s.progress);
     if (s.progress) { const p = Math.round(100 * s.progress[0] / s.progress[1]); $("#barFill").style.width = p + "%"; $("#barText").textContent = p + "%"; }

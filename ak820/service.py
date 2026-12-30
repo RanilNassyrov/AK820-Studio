@@ -11,7 +11,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import qmk, render
+from . import i18n, qmk, render
 from .keyboard import Keyboard, NotConnected, screen_blob
 from .screencap import fullscreen_state
 from .lights import Lights, hex_rgb
@@ -22,6 +22,7 @@ CONFIG = ROOT / "config.json"
 SCREEN_STATE = ROOT / ".screen_state"  # hash of the picture last uploaded in full
 
 DEFAULTS = {
+    "language": "ru",  # "ru" (default) or "en": interface, screen and log language
     "screen_music": True,
     "music_sources": "music",  # "music": music players only; "all": browsers and video players too
     "pause_to_idle_seconds": 120,
@@ -87,6 +88,8 @@ def load_config():
         cfg.update({renames.get(k, k): v for k, v in saved.items() if renames.get(k, k) in DEFAULTS})
         if "pause_to_idle_minutes" in saved and "pause_to_idle_seconds" not in saved:
             cfg["pause_to_idle_seconds"] = saved["pause_to_idle_minutes"] * 60
+    if cfg["language"] not in ("ru", "en"):
+        cfg["language"] = "ru"
     if cfg["idle_style"] not in render.IDLE:
         cfg["idle_style"] = "quote"
     return cfg
@@ -97,6 +100,7 @@ class Service:
 
     def __init__(self):
         self.cfg = load_config()
+        i18n.set_language(self.cfg["language"])
         self.kb = None
         self.connected = False
         self.logs = collections.deque(maxlen=200)
@@ -124,7 +128,7 @@ class Service:
     # ------------------------------------------------------------ plumbing
 
     def log(self, msg):
-        line = f"{time.strftime('%H:%M:%S')}  {msg}"
+        line = f"{time.strftime('%H:%M:%S')}  {i18n.tr(msg)}"
         self.logs.append(line)
         try:
             print(line, flush=True)
@@ -159,10 +163,13 @@ class Service:
             self.kb = qmk.QmkKeyboard(path) if path else Keyboard()
         except (NotConnected, OSError) as e:
             if self.connected is not None:
-                self.log(str(e).replace("AK820 Pro is on Bluetooth: plug in the USB cable",
-                                        "Клавиатура подключена по Bluetooth — подключите USB-кабель")
-                         .replace("AK820 Pro not found: plug it in with the USB cable",
-                                  "Клавиатура не найдена — подключите её USB-кабелем"))
+                msg = str(e)
+                if self.cfg["language"] == "ru":
+                    msg = msg.replace("AK820 Pro is on Bluetooth: plug in the USB cable",
+                                      "Клавиатура подключена по Bluetooth — подключите USB-кабель") \
+                             .replace("AK820 Pro not found: plug it in with the USB cable",
+                                      "Клавиатура не найдена — подключите её USB-кабелем")
+                self.log(msg)
             self.connected = None
             return
         self.connected = True
@@ -213,10 +220,14 @@ class Service:
         now = time.monotonic()
         if self.gif_progress:
             done, total = self.gif_progress
-            wanted = (f"Zagruzka GIF {100 * done // total}%", "Ne nazhimayte Fn+G", qmk.ICON_NONE)
+            en = self.cfg["language"] == "en"
+            wanted = (f"Uploading GIF {100 * done // total}%" if en else f"Zagruzka GIF {100 * done // total}%",
+                      "Do not press Fn+G" if en else "Ne nazhimayte Fn+G", qmk.ICON_NONE)
             title = "Загрузка GIF"
         elif now < self.gif_done_until:
-            wanted, title = ("GIF gotova", "Vklyuchit: Fn+G", qmk.ICON_NONE), "GIF загружена"
+            en = self.cfg["language"] == "en"
+            wanted, title = (("GIF ready", "Turn on: Fn+G", qmk.ICON_NONE) if en
+                             else ("GIF gotova", "Vklyuchit: Fn+G", qmk.ICON_NONE)), "GIF загружена"
         elif self.notice and now < self.notice_until:
             n = self.notice
             wanted = (n.app, " ".join(n.lines), qmk.ICON_NONE)
@@ -247,20 +258,20 @@ class Service:
             return
         self.log(f"загрузка GIF: {Path(path).name}")
         self.gif_progress = (0, 1)
-        self.gif_message = "Загрузка началась, не нажимайте Fn+G"
+        self.gif_message = i18n.tr("Загрузка началась, не нажимайте Fn+G")
         try:
             frames = render.load_image(path, self.cfg["gif_keyboard_frames"], qmk.ANIM_FRAMES)
             blob, picked = render.animation_blob(frames, qmk.ANIM_FRAMES)
             t = time.monotonic()
             minutes = max(1, round(len(picked) * 6 / 60))
-            self.gif_message = f"{len(picked)} кадров, примерно {minutes} мин. Не нажимайте Fn+G"
+            self.gif_message = i18n.tr(f"{len(picked)} кадров, примерно {minutes} мин. Не нажимайте Fn+G")
             kb.write_flash(qmk.ANIM_SLOT, blob, lambda d, n: setattr(self, "gif_progress", (d, n)))
             key = "включается Fn+G" if kb.bind_anim_key() else "Fn+G занят, назначьте Anim в VIA"
             self.log(f"GIF на клавиатуре: {len(picked)} кадр. за {time.monotonic() - t:.0f} с, {key}")
-            self.gif_message = f"Готово: {len(picked)} кадров, проверено. Включить: Fn+G"
+            self.gif_message = i18n.tr(f"Готово: {len(picked)} кадров, проверено. Включить: Fn+G")
             self.gif_done_until = time.monotonic() + 20
         except (OSError, ValueError, qmk.AnimationPlaying) as e:
-            self.gif_message = f"Загрузка не завершена, GIF неполная. {e}"
+            self.gif_message = i18n.tr(f"Загрузка не завершена, GIF неполная. {e}")
             self.log(f"GIF не загружена: {e}")
         finally:
             self.gif_progress = None
@@ -441,7 +452,7 @@ class Service:
             "connected": bool(self.kb),
             "progress": self.progress,
             "preview": self.preview,
-            "screen": self.screen_title,
+            "screen": i18n.tr(self.screen_title),
             "track": {"title": t.title, "artist": t.artist, "app": t.app, "playing": t.playing,
                       "counted": self.is_music(t)} if t else None,
             "uploads_hour": len([u for u in self.uploads if time.monotonic() - u < 3600]),
@@ -463,6 +474,10 @@ class Service:
         changes = {k: v for k, v in changes.items() if k in DEFAULTS}
         self.cfg = {**self.cfg, **changes}
         self.save()
+        if "language" in changes:
+            i18n.set_language(self.cfg["language"])
+            self.force = True  # redraw the idle screen (quote/date) in the new language
+            self.shown = None
         if any(k.startswith("qmk_") for k in changes) and getattr(self.kb, "qmk", False) \
                 and self.cfg["light_mode"] == "hardware":
             self.background(self.apply_qmk_effect)
@@ -503,7 +518,7 @@ class Service:
         self.force = True
 
     def test_notice(self, app):
-        self.on_notice(Notice(int(time.time()), app, ["Тестовое уведомление", "Так будут выглядеть сообщения на экране клавиатуры"]))
+        self.on_notice(Notice(int(time.time()), app, [i18n.tr("Тестовое уведомление"), i18n.tr("Так будут выглядеть сообщения на экране клавиатуры")]))
 
     def sync_time(self):
         if self.kb:

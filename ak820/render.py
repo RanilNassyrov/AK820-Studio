@@ -6,6 +6,8 @@ import re
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
+from . import i18n
+
 S = 128
 _fonts = {}
 
@@ -209,6 +211,9 @@ def idle(style="quote", seed=0, custom=None, max_frames=None):
 
 
 WEEKDAYS = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"]
+WEEKDAYS_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August",
+             "September", "October", "November", "December"]
 MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября",
           "октября", "ноября", "декабря"]
 PALETTES = [((40, 20, 90), (10, 60, 120)), ((90, 20, 60), (30, 10, 70)), ((10, 70, 70), (10, 30, 80)),
@@ -217,21 +222,24 @@ PALETTES = [((40, 20, 90), (10, 60, 120)), ((90, 20, 60), (30, 10, 70)), ((10, 7
 
 def quote_card(seed, clock=False, now=None):
     import datetime
-    from .quotes import QUOTES
+    from .quotes import QUOTES, QUOTES_EN
+    en = i18n.get_language() == "en"
+    quotes = QUOTES_EN if en else QUOTES
     now = now or datetime.datetime.now()
     c1, c2 = PALETTES[seed % len(PALETTES)]
     bg = Image.linear_gradient("L").resize((S, S)).rotate(30)
     im = ImageOps.colorize(bg, c1, c2)
     d = ImageDraw.Draw(im)
 
-    date = f"{WEEKDAYS[now.weekday()]}, {now.day} {MONTHS[now.month - 1]}"
+    date = (f"{WEEKDAYS_EN[now.weekday()]}, {MONTHS_EN[now.month - 1]} {now.day}" if en
+            else f"{WEEKDAYS[now.weekday()]}, {now.day} {MONTHS[now.month - 1]}")
     if clock:
         d.text((S // 2, 2), now.strftime("%H:%M"), font=font(30, True), fill="white", anchor="ma")
         d.text((S // 2, 37), date, font=font(10), fill=(220, 220, 235), anchor="ma")
         top = 58
     else:
-        greet = ("Доброй ночи" if now.hour < 5 else "Доброе утро" if now.hour < 12
-                 else "Добрый день" if now.hour < 18 else "Добрый вечер")
+        greet = i18n.tr("Доброй ночи" if now.hour < 5 else "Доброе утро" if now.hour < 12
+                        else "Добрый день" if now.hour < 18 else "Добрый вечер")
         d.text((S // 2, 6), greet, font=font(14, True), fill="white", anchor="ma")
         d.text((S // 2, 26), date, font=font(10), fill=(220, 220, 235), anchor="ma")
         top = 48
@@ -240,8 +248,8 @@ def quote_card(seed, clock=False, now=None):
     # largest font that fits the quote into the space left above the author line;
     # quotes too long even for the smallest font are skipped
     room = S - top - 18
-    for k in range(len(QUOTES)):
-        text, author = QUOTES[(seed + k) % len(QUOTES)]
+    for k in range(len(quotes)):
+        text, author = quotes[(seed + k) % len(quotes)]
         for size in (14, 13, 12, 11, 10):
             f = font(size, True)
             lines = wrap(f"«{clean(text)}»", f, S - 10, room // (size + 3))
